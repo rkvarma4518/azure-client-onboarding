@@ -175,6 +175,7 @@ add_github_fic_pair() {
     "$ISSUER" "$AUDIENCE"
 
   if [[ -n "$REPO_FULL_IMMUT" ]]; then
+    sleep 10
     add_federated_credential \
       "github-${GH_ORG}-${GH_REPO}-${cred_suffix}-immut" \
       "repo:${REPO_FULL_IMMUT}:${subject_tail}" \
@@ -212,7 +213,8 @@ for RG in "${RESOURCE_GROUPS[@]}"; do
     else
       CONDITION_ARGS=()
       if [[ "$ROLE" == "Role Based Access Control Administrator" ]]; then
-        CONDITION_ARGS=(--condition "$RBAC_ADMIN_CONDITION" --condition-version "2.0")
+        # CONDITION_ARGS=(--condition "$RBAC_ADMIN_CONDITION" --condition-version "2.0")
+        CONDITION_ARGS=()
       fi
 
       az role assignment create \
