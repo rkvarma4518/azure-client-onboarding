@@ -69,10 +69,10 @@ jobs:
           bash scripts/01-create-resource-groups.sh "${args[@]}"
 
       - name: Create federated identity
-        if: ${{ !inputs.dry_run }}
-        run: >
-          bash scripts/02-create-federated-identity.sh
-          --app-name "$APP_NAME" --clients "$CLIENTS"
-          --env-name "$ENV_NAME"
-          --gh-org "$GH_ORG" --gh-repo "$GH_REPO" --gh-env "$ENV_NAME"
-          --github-org-id "$ORG_ID" --github-repo-id "$REPO_ID"
+        run: |
+          args=(--app-name "$APP_NAME" --clients "$CLIENTS"
+                --env-name "$ENV_NAME" --gh-env "$ENV_NAME"
+                --gh-org "$GH_ORG" --gh-repo "$GH_REPO"
+                --github-org-id "$ORG_ID" --github-repo-id "$REPO_ID")
+          if [[ "$DRY_RUN" == "true" ]]; then args+=(--dry-run); fi
+          bash scripts/02-create-federated-identity.sh "${args[@]}"

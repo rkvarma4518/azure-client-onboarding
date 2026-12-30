@@ -6,7 +6,7 @@ set -euo pipefail
 usage() {
   echo "Usage: $0 --app-name <name> (--resource-group <rg> | --clients <c1,c2>) \\"
   echo "          --gh-org <org> --gh-repo <repo> --gh-env <env> \\"
-  echo "          [--env-name <env>] [--github-org-id <id>] [--github-repo-id <id>]"
+  echo "          [--env-name <env>] [--github-org-id <id>] [--github-repo-id <id>] [--dry-run]"
   exit 1
 }
 
@@ -14,9 +14,11 @@ GITHUB_ORG_ID=""
 GITHUB_REPO_ID=""
 CLIENTS=""
 ENV_NAME=""
+DRY_RUN=false
 
 while [[ $# -gt 0 ]]; do
   case $1 in
+    --dry-run)             DRY_RUN=true;          shift ;;
     --app-name)            APP_NAME=$2;           shift 2 ;;
     --resource-group)      RESOURCE_GROUP=$2;     shift 2 ;;
     --clients)             CLIENTS=$2;            shift 2 ;;
@@ -58,6 +60,21 @@ echo "Resource group: ${RESOURCE_GROUPS[*]}"
 echo ""
 
 
+# ─── Dry run: show the plan and change nothing ────────────────────────────────
+if $DRY_RUN; then
+  FOUND=$(az ad app list --display-name "$APP_NAME" --query "[0].appId" -o tsv)
+  if [[ -n "$FOUND" ]]; then
+    echo "DRY RUN: app registration $APP_NAME exists ($FOUND)"
+  else
+    echo "DRY RUN: would create app registration and service principal $APP_NAME"
+  fi
+  echo "DRY RUN: would ensure GitHub credential for ${GH_ORG}/${GH_REPO}, environment ${GH_ENV}"
+  for RG in "${RESOURCE_GROUPS[@]}"; do
+    echo "DRY RUN: would ensure Contributor and RBAC Administrator on $RG"
+  done
+  exit 0
+fi
+
 # ─── App Registration ─────────────────────────────────────────────────────────
 echo "▶ Checking app registration..."
 
@@ -84,8 +101,14 @@ if [[ -n "$EXISTING_SP" ]]; then
   echo "  Already exists, skipping create."
   SP_OBJECT_ID="$EXISTING_SP"
 else
-  az ad sp create --id "$APP_ID" -o none
-  SP_OBJECT_ID=$(az ad sp show --id "$APP_ID" --query id -o tsv)
+  # A new app takes a while to replicate in Entra ID, so retry
+  SP_OBJECT_ID=""
+  for ATTEMPT in 1 2 3 4 5 6; do
+    if SP_OBJECT_ID=$(az ad sp create --id "$APP_ID" --query id -o tsv); then break; fi
+    if [[ $ATTEMPT -eq 6 ]]; then exit 1; fi
+    echo "  Waiting for Entra ID ($ATTEMPT/5)..."
+    sleep 15
+  done
   echo "  Created: $SP_OBJECT_ID"
 fi
 
