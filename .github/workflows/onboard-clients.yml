@@ -1,0 +1,78 @@
+name: Onboard clients
+
+on:
+  workflow_dispatch:
+    inputs:
+      app_name:
+        description: App registration name
+        required: true
+      env_name:
+        description: Environment for resource group names (rg-{client}-{env}) and the GitHub environment
+        required: true
+        default: dev
+      location:
+        description: Azure region
+        required: true
+        default: eastus
+      gh_org:
+        description: GitHub owner that will use the new identity
+        required: true
+        default: rkvarma4518
+      gh_repo:
+        description: GitHub repo that will use the new identity
+        required: true
+        default: client-data-platform-iac
+      github_org_id:
+        description: GitHub owner ID
+        required: true
+        default: "84662844"
+      github_repo_id:
+        description: GitHub repo ID
+        required: true
+        default: "1485939588"
+      dry_run:
+        description: Preview resource groups only
+        type: boolean
+        default: true
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  onboard:
+    runs-on: ubuntu-latest
+    environment: ${{ github.ref_name == 'master' && 'prod' || github.ref_name }}
+    env:
+      CLIENTS: ${{ vars.CLIENTS }}
+      APP_NAME: ${{ inputs.app_name }}
+      ENV_NAME: ${{ inputs.env_name }}
+      LOCATION: ${{ inputs.location }}
+      GH_ORG: ${{ inputs.gh_org }}
+      GH_REPO: ${{ inputs.gh_repo }}
+      ORG_ID: ${{ inputs.github_org_id }}
+      REPO_ID: ${{ inputs.github_repo_id }}
+      DRY_RUN: ${{ inputs.dry_run }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Create resource groups
+        run: |
+          args=(--clients "$CLIENTS" --env-name "$ENV_NAME" --location "$LOCATION")
+          if [[ "$DRY_RUN" == "true" ]]; then args+=(--dry-run); fi
+          bash scripts-sp/01-create-resource-groups.sh "${args[@]}"
+
+      - name: Create federated identity
+        if: ${{ !inputs.dry_run }}
+        run: >
+          bash scripts-sp/02-create-federated-identity.sh
+          --app-name "$APP_NAME" --clients "$CLIENTS"
+          --env-name "$ENV_NAME"
+          --gh-org "$GH_ORG" --gh-repo "$GH_REPO" --gh-env "$ENV_NAME"
+          --github-org-id "$ORG_ID" --github-repo-id "$REPO_ID"
