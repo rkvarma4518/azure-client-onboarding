@@ -66,12 +66,12 @@ jobs:
         run: |
           args=(--clients "$CLIENTS" --env-name "$ENV_NAME" --location "$LOCATION")
           if [[ "$DRY_RUN" == "true" ]]; then args+=(--dry-run); fi
-          bash scripts-sp/01-create-resource-groups.sh "${args[@]}"
+          bash scripts/01-create-resource-groups.sh "${args[@]}"
 
       - name: Create federated identity
         if: ${{ !inputs.dry_run }}
         run: >
-          bash scripts-sp/02-create-federated-identity.sh
+          bash scripts/02-create-federated-identity.sh
           --app-name "$APP_NAME" --clients "$CLIENTS"
           --env-name "$ENV_NAME"
           --gh-org "$GH_ORG" --gh-repo "$GH_REPO" --gh-env "$ENV_NAME"

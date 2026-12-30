@@ -15,7 +15,7 @@ Existing resources are skipped, so the scripts are safe to re-run.
 ## 1. Admin setup (once)
 ```bash
 az login
-bash scripts-sp/00-create-deployer-federated-sp.sh \
+bash scripts00-create-deployer-federated-sp.sh \
   --app-name sp-client-deployer \
   --subscription <subscription-id> \
   --gh-org <org> --gh-repo <repo-that-runs-the-workflow> --gh-env dev \
@@ -50,10 +50,10 @@ Use your own account. The deployer can sign in only from GitHub Actions.
 az login
 az account set --subscription <subscription-id>
 
-bash scripts-sp/01-create-resource-groups.sh \
+bash scripts01-create-resource-groups.sh \
   --clients "contoso,fabrikam" --env-name dev --location eastus --dry-run
 
-bash scripts-sp/02-create-federated-identity.sh \
+bash scripts02-create-federated-identity.sh \
   --app-name <app-name> --clients "contoso,fabrikam" --env-name dev \
   --gh-org <org> --gh-repo <repo> --gh-env dev \
   --github-org-id <org-id> --github-repo-id <repo-id>
